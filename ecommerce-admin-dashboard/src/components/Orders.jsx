@@ -8,8 +8,8 @@ export default function Orders({ search = "" }) {
   useEffect(() => {
 
     axios
-      .get("http://localhost:5000/orders")
-      .then((res) => setOrders(res.data));
+      .get("/db.json")
+      .then((res) => setOrders(res.data.orders));
 
   }, []);
 

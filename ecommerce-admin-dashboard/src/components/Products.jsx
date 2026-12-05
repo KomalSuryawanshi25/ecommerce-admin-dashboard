@@ -5,7 +5,7 @@ import * as bootstrap from "bootstrap";
 export default function Products({
   search = "",
   notifications = [],
-  setNotifications,
+  setNotifications = () => {},
   setTotalProducts
 }) {
 
@@ -35,23 +35,32 @@ export default function Products({
     fetchProducts();
   }, []);
 
+  const saveProducts = (list) => {
+
+    setProducts(list);
+
+    localStorage.setItem("products", JSON.stringify(list));
+
+    if (setTotalProducts) {
+      setTotalProducts(list.length);
+    }
+
+  };
+
   const fetchProducts = async () => {
 
     try {
 
-      const res = await axios.get(
-        "http://localhost:5000/products"
-      );
+      const saved = localStorage.getItem("products");
 
-      setProducts(res.data);
-
-      if(setTotalProducts){
-
-        setTotalProducts(
-          res.data.length
-        );
-
+      if (saved) {
+        saveProducts(JSON.parse(saved));
+        return;
       }
+
+      const res = await axios.get("/db.json");
+
+      saveProducts(res.data.products);
 
     } catch (error) {
 
@@ -63,19 +72,17 @@ export default function Products({
 
   // ADD PRODUCT
 
-  const addProduct = async () => {
+  const addProduct = () => {
 
     const newProduct = {
+      id: Date.now().toString(),
       name,
       price,
       category,
       image
     };
 
-    await axios.post(
-      "http://localhost:5000/products",
-      newProduct
-    );
+    saveProducts([...products, newProduct]);
 
     // NOTIFICATION
 
@@ -84,18 +91,14 @@ export default function Products({
       `${name} product added`
     ]);
 
-    fetchProducts();
-
     clearForm();
   };
 
   // DELETE PRODUCT
 
-  const deleteProduct = async (id) => {
+  const deleteProduct = (id) => {
 
-    await axios.delete(
-      `http://localhost:5000/products/${id}`
-    );
+    saveProducts(products.filter((product) => product.id !== id));
 
     // NOTIFICATION
 
@@ -103,8 +106,6 @@ export default function Products({
       ...notifications,
       "Product deleted"
     ]);
-
-    fetchProducts();
   };
 
   // EDIT PRODUCT
@@ -127,18 +128,14 @@ export default function Products({
 
   // UPDATE PRODUCT
 
-  const updateProduct = async () => {
+  const updateProduct = () => {
 
-    const updatedProduct = {
-      name,
-      price,
-      category,
-      image
-    };
-
-    await axios.put(
-      `http://localhost:5000/products/${editId}`,
-      updatedProduct
+    saveProducts(
+      products.map((product) =>
+        product.id === editId
+          ? { id: editId, name, price, category, image }
+          : product
+      )
     );
 
     // NOTIFICATION
@@ -147,8 +144,6 @@ export default function Products({
       ...notifications,
       `${name} product updated`
     ]);
-
-    fetchProducts();
 
     clearForm();
   };
